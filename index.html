@@ -95,13 +95,14 @@
     alt="Model 3D Pondasi"
     ar
     ar-modes="webxr scene-viewer quick-look"
-    ar-placement="floor"
+    ar-scale="fixed"
+    bounds="tight"
     camera-controls
-    camera-target="auto auto auto"
-    camera-orbit="auto auto auto"
+    camera-target="0m 0m 0m"
+    camera-orbit="35deg 75deg auto"
     field-of-view="35deg"
     touch-action="pan-y"
-    shadow-intensity="1"
+    shadow-intensity="0.8"
     exposure="1.2"
   >
     <button slot="ar-button" id="ar-button">
@@ -128,6 +129,24 @@
     const pageUrl = encodeURIComponent(window.location.href);
     qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${pageUrl}`;
 
+    function centerModelAboveOrigin() {
+      if (!viewer.model || typeof viewer.getBoundingBox !== 'function') return;
+      const box = viewer.getBoundingBox();
+      if (!box || !box.center || !box.size) return;
+
+      // Geser ke tengah X & Z, dan naikkan Y agar bagian bawah tidak tenggelam
+      const offsetX = -box.center.x;
+      const offsetZ = -box.center.z;
+      const offsetY = -box.center.y + (box.size.y * 0.5);
+
+      viewer.model.position.x += offsetX;
+      viewer.model.position.y += offsetY;
+      viewer.model.position.z += offsetZ;
+
+      viewer.cameraTarget = '0m 0m 0m';
+      viewer.jumpCameraToGoal();
+    }
+
     async function initModel() {
       for (const url of CANDIDATE_URLS) {
         try {
@@ -144,7 +163,14 @@
     }
 
     viewer.addEventListener('load', () => {
-      statusEl.textContent = 'Model termuat di tengah. Geser untuk memutar, atau scan QR untuk AR di HP.';
+      centerModelAboveOrigin();
+      statusEl.textContent = 'Model terpusat di tengah. Geser untuk putar, atau tekan AR di HP.';
+    });
+
+    viewer.addEventListener('ar-status', (event) => {
+      if (event.detail.status === 'session-started') {
+        centerModelAboveOrigin();
+      }
     });
 
     viewer.addEventListener('error', () => {
