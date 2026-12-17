@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AR Viewer Pondasi Baru</title>
-  <!-- Load Google Model Viewer -->
+  <!-- Library Google Model Viewer (3D + AR) -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,6 +22,19 @@
       background-color: #0d1117;
       --poster-color: #0d1117;
     }
+    #status {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      max-width: 380px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(22, 27, 34, 0.88);
+      border: 1px solid rgba(240, 246, 252, 0.16);
+      font-size: 13px;
+      line-height: 1.4;
+      z-index: 10;
+    }
     #ar-button {
       background-color: #238636;
       color: #ffffff;
@@ -34,7 +47,7 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -44,18 +57,35 @@
     #ar-button:active {
       background-color: #2ea043;
     }
-    #status {
+    #qr-card {
       position: fixed;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      max-width: 420px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: rgba(22, 27, 34, 0.88);
+      bottom: 20px;
+      right: 20px;
+      background: rgba(22, 27, 34, 0.92);
       border: 1px solid rgba(240, 246, 252, 0.16);
-      font-size: 13px;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
       z-index: 10;
+      width: 156px;
+    }
+    #qr-card img {
+      width: 128px;
+      height: 128px;
+      border-radius: 8px;
+      background: #fff;
+      padding: 4px;
+      display: block;
+      margin: 0 auto 8px;
+    }
+    #qr-card p {
+      font-size: 11px;
+      color: #8b949e;
+      line-height: 1.3;
+    }
+    /* Sembunyikan QR Code jika dibuka di layar HP */
+    @media (max-width: 768px) {
+      #qr-card { display: none; }
     }
   </style>
 </head>
@@ -79,6 +109,12 @@
     </button>
   </model-viewer>
 
+  <!-- QR Code otomatis untuk dibuka di HP -->
+  <div id="qr-card">
+    <img id="qr-img" alt="QR Code AR" />
+    <p>Scan di HP untuk membuka mode <b>AR</b></p>
+  </div>
+
   <script>
     const CANDIDATE_URLS = [
       './pondasiterbaruglb',
@@ -88,6 +124,11 @@
 
     const viewer = document.getElementById('viewer');
     const statusEl = document.getElementById('status');
+    const qrImg = document.getElementById('qr-img');
+
+    // Buat QR Code dari URL halaman saat ini
+    const pageUrl = encodeURIComponent(window.location.href);
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${pageUrl}`;
 
     async function initAR() {
       for (const url of CANDIDATE_URLS) {
@@ -95,7 +136,7 @@
           const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
           if (res.ok) {
             viewer.src = url;
-            statusEl.textContent = `Model siap (${url}). Tekan tombol hijau di HP untuk AR.`;
+            statusEl.textContent = `Memuat ${url}...`;
             return;
           }
         } catch (_) {}
@@ -105,12 +146,12 @@
     }
 
     viewer.addEventListener('load', () => {
-      statusEl.textContent = 'Model termuat. Geser untuk putar, atau tekan AR di HP.';
+      statusEl.textContent = 'Model termuat. Putar dengan mouse, atau scan QR di kanan bawah untuk AR di HP.';
     });
 
     viewer.addEventListener('error', (e) => {
       console.error('Error model-viewer:', e);
-      statusEl.textContent = 'Gagal memuat model. Pastikan ekstensi file sudah .glb';
+      statusEl.textContent = 'Gagal memuat model. Jika di GitHub namanya "pondasiterbaruglb", disarankan rename ke "pondasiterbaru.glb".';
       statusEl.style.borderColor = '#f85149';
     });
 
